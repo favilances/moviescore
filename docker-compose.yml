@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: example
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  server:
+    build:
+      context: ./server
+    environment:
+      MONGODB_URI: mongodb://mongo:27017
+      MONGODB_DATABASE: cinetrack
+      JWT_SECRET: super-secret-key
+      OMDB_API_KEY: ${OMDB_API_KEY:-}
+      CLIENT_ORIGIN: http://localhost:5173
+      PORT: 8080
+    depends_on:
+      - mongo
+    ports:
+      - "8080:8080"
+
+  client:
+    build:
+      context: ./client
+    environment:
+      VITE_API_URL: http://localhost:8080/api
+    depends_on:
+      - server
+    ports:
+      - "5173:80"
+
+volumes:
+  mongo-data:
